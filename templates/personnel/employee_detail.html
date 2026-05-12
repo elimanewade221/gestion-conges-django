@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Fiche employé{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow">
+            <div class="card-header d-flex justify-content-between">
+                <h5><i class="bi bi-person-badge"></i> Fiche employé</h5>
+                <a href="{% url 'employee_list' %}" class="btn btn-sm btn-outline-secondary">Retour</a>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    {% if employee.user.profile.photo %}
+                        <img src="{{ employee.user.profile.photo.url }}" class="rounded-circle" style="width:100px;height:100px;object-fit:cover;">
+                    {% else %}
+                        <i class="bi bi-person-circle" style="font-size:70px;color:#3498db;"></i>
+                    {% endif %}
+                    <h4 class="mt-2">{{ employee.user.profile.first_name }} {{ employee.user.profile.last_name }}</h4>
+                </div>
+                <table class="table table-borderless">
+                    <tr><th>Email</th><td>{{ employee.user.email }}</td></tr>
+                    <tr><th>Poste</th><td>{{ employee.poste }}</td></tr>
+                    <tr><th>Service</th><td>{{ employee.service }}</td></tr>
+                    <tr><th>Date d'embauche</th><td>{{ employee.hire_date }}</td></tr>
+                    <tr><th>Solde congés</th><td><span class="badge bg-success fs-6">{{ employee.leave_balance }} jours</span></td></tr>
+                    <tr><th>Adresse</th><td>{{ employee.user.profile.address|default:"—" }}</td></tr>
+                </table>
+                <h6 class="mt-3">Historique des congés</h6>
+                <table class="table table-sm table-hover">
+                    <thead><tr><th>Type</th><th>Début</th><th>Fin</th><th>Statut</th></tr></thead>
+                    <tbody>
+                    {% for leave in employee.leave_requests.all %}
+                    <tr>
+                        <td>{{ leave.get_leave_type_display }}</td>
+                        <td>{{ leave.start_date }}</td>
+                        <td>{{ leave.end_date }}</td>
+                        <td>
+                            {% if leave.status == 'pending' %}<span class="badge bg-warning">En attente</span>
+                            {% elif leave.status == 'approved' %}<span class="badge bg-success">Approuvé</span>
+                            {% else %}<span class="badge bg-danger">Refusé</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-muted">Aucun congé.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                <a href="{% url 'employee_update' employee.pk %}" class="btn btn-warning">Modifier</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

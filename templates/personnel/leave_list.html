@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Demandes de congé{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-calendar3"></i> Demandes de congé</h2>
+    {% if request.user.employee %}
+    <a href="{% url 'leave_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Nouvelle demande</a>
+    {% endif %}
+</div>
+<div class="card shadow">
+    <div class="card-body">
+        <table class="table table-hover">
+            <thead class="table-dark">
+                <tr><th>Employé</th><th>Type</th><th>Début</th><th>Fin</th><th>Durée</th><th>Statut</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+            {% for leave in leaves %}
+            <tr>
+                <td>{{ leave.employee }}</td>
+                <td>{{ leave.get_leave_type_display }}</td>
+                <td>{{ leave.start_date }}</td>
+                <td>{{ leave.end_date }}</td>
+                <td>{{ leave.duration }} j</td>
+                <td>
+                    {% if leave.status == 'pending' %}<span class="badge bg-warning">En attente</span>
+                    {% elif leave.status == 'approved' %}<span class="badge bg-success">Approuvé</span>
+                    {% else %}<span class="badge bg-danger">Refusé</span>{% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'leave_detail' leave.pk %}" class="btn btn-sm btn-outline-info">Détail</a>
+                    {% if leave.status == 'pending' %}
+                        {% if request.user.employee == leave.employee %}
+                        <a href="{% url 'leave_update' leave.pk %}" class="btn btn-sm btn-outline-warning">Modifier</a>
+                        <a href="{% url 'leave_delete' leave.pk %}" class="btn btn-sm btn-outline-danger">Suppr.</a>
+                        {% endif %}
+                        {% if request.user.groups.all %}
+                        {% for g in request.user.groups.all %}{% if g.name == 'RH' %}
+                        <form method="post" action="{% url 'leave_validate' leave.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button name="action" value="approve" class="btn btn-sm btn-success">✓</button>
+                            <button name="action" value="reject" class="btn btn-sm btn-danger">✗</button>
+                        </form>
+                        {% endif %}{% endfor %}
+                        {% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-muted">Aucune demande.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% if is_paginated %}
+        <nav><ul class="pagination">
+            {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">«</a></li>{% endif %}
+            <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">»</a></li>{% endif %}
+        </ul></nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

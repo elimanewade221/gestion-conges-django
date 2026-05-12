@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Détail congé{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow">
+            <div class="card-header d-flex justify-content-between">
+                <h5><i class="bi bi-calendar-event"></i> Détail de la demande</h5>
+                <a href="{% url 'leave_list' %}" class="btn btn-sm btn-outline-secondary">Retour</a>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr><th>Employé</th><td>{{ leave.employee }}</td></tr>
+                    <tr><th>Type</th><td>{{ leave.get_leave_type_display }}</td></tr>
+                    <tr><th>Date de début</th><td>{{ leave.start_date }}</td></tr>
+                    <tr><th>Date de fin</th><td>{{ leave.end_date }}</td></tr>
+                    <tr><th>Durée</th><td>{{ leave.duration }} jour(s)</td></tr>
+                    <tr><th>Motif</th><td>{{ leave.reason|default:"—" }}</td></tr>
+                    <tr><th>Statut</th><td>
+                        {% if leave.status == 'pending' %}<span class="badge bg-warning fs-6">En attente</span>
+                        {% elif leave.status == 'approved' %}<span class="badge bg-success fs-6">Approuvé</span>
+                        {% else %}<span class="badge bg-danger fs-6">Refusé</span>{% endif %}
+                    </td></tr>
+                    {% if leave.validated_by %}
+                    <tr><th>Validé par</th><td>{{ leave.validated_by.email }}</td></tr>
+                    {% endif %}
+                    <tr><th>Soumis le</th><td>{{ leave.created_at|date:"d/m/Y H:i" }}</td></tr>
+                </table>
+                {% if leave.status == 'pending' %}
+                <div class="d-flex gap-2">
+                    {% if request.user.employee == leave.employee %}
+                    <a href="{% url 'leave_update' leave.pk %}" class="btn btn-warning">Modifier</a>
+                    <a href="{% url 'leave_delete' leave.pk %}" class="btn btn-danger">Supprimer</a>
+                    {% endif %}
+                    {% for g in request.user.groups.all %}{% if g.name == 'RH' %}
+                    <form method="post" action="{% url 'leave_validate' leave.pk %}">
+                        {% csrf_token %}
+                        <button name="action" value="approve" class="btn btn-success">Approuver</button>
+                        <button name="action" value="reject" class="btn btn-danger ms-2">Refuser</button>
+                    </form>
+                    {% endif %}{% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
